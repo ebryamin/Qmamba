@@ -1,5 +1,10 @@
 from dataclasses import dataclass 
 import torch
+import os
+import sys
+# Add the parent directory (Qmamba) to the system path
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+
 from model.Quantum.utils.Qops import suggest_qubits
 from model.Quantum.Q_model import Model
 import math

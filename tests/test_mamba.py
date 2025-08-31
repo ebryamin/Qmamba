@@ -1,12 +1,17 @@
 import os
 import sys
-
- #Add your custom python_lib
+'''
+#Add your custom python_lib
 sys.path.append("/content/drive/MyDrive/shared/python_libs")
 
 # Point to Colab's CUDA libs
 os.environ["LD_LIBRARY_PATH"] = "/usr/local/cuda/lib64:" + os.environ.get("LD_LIBRARY_PATH", "")
+'''
 
+import os
+import sys
+# Add the parent directory (Qmamba) to the system path
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
 from model.mamba.mamba_simple import Mamba
 import torch 
