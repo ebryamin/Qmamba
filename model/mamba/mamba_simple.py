@@ -106,7 +106,7 @@ class Mamba(nn.Module):
         # We do matmul and transpose BLH -> HBL at the same time
         if self.selection_method =='HQC':
             xz=self.in_proj(hidden_states)
-            print(f'xz (projected hidden state: in_proj) shape is: \n {xz.shape}')
+            #print(f'xz (projected hidden state: in_proj) shape is: \n {xz.shape}')
         else:
             xz = rearrange(
             self.in_proj.weight @ rearrange(hidden_states, "b l d -> d (b l)"),
@@ -122,7 +122,7 @@ class Mamba(nn.Module):
             print('this is error!!!')
         else:
             x, z = xz.chunk(2, dim=1)
-            print(f'the x and z shape is \n{x.shape}\n {z.shape},')
+            #print(f'the x anself.dt_proj = nn.Linear(self.dt_rank, self.d_inner, bias=True, **configs.kwargs)d z shape is \n{x.shape}\n {z.shape},')
             # Compute short convolution
             if conv_state is not None:
                 # If we just take x[:, :, -self.d_conv :], it will error if seqlen < self.d_conv
@@ -139,17 +139,20 @@ class Mamba(nn.Module):
                     activation=self.activation,
                 )
 
+
             # We're careful here about the layout, to avoid extra transposes.
             # We want dt to have d as the slowest moving dimension
             # and L as the fastest moving dimension, since those are what the ssm_scan kernel expects.
-            print(f'X before x_dbl sahpe is: {x.shape}')
+            #print(f'X before x_dbl sahpe is: {x.shape}')
             if self.selection_method=='HQC':
                 x_dbl=self.x_proj(x)
                 dt, B, C = torch.split(x_dbl, [self.dt_rank, self.d_state, self.d_state], dim=1)
                 dt.contiguous()
                 B.contiguous()
                 C.contiguous()
-                print(f'the x_dbl (x_proj) is \n: {x_dbl.shape} dt is:\n{dt.shape}\n b is:\n{B.shape}\n and C is:\n {C.shape}')
+                #print(f'the x_dbl (x_proj) is \n: {x_dbl.shape} dt befor dt_proj is:\n{dt.shape}\n b is:\n{B.shape}\n and C is:\n {C.shape}')
+                dt=self.dt_proj(dt)
+                
                 assert self.activation in ["silu", "swish"]
                 y = selective_scan_fn(
                     x,
@@ -163,16 +166,14 @@ class Mamba(nn.Module):
                     delta_softplus=True,
                     return_last_state=ssm_state is not None,
                 )
+                print('passed trough selective scan')
                 
             else:
                 x_dbl = self.x_proj(rearrange(x, "b d l -> (b l) d"))  # (bl d)
-                print(f'x_dbl is:\n {x_dbl.shape}')
-                print(f'dt_rank {self.dt_rank} and d_state {self.d_state}')
+                #print(f'x_dbl is:\n {x_dbl.shape}')
+                #print(f'dt_rank {self.dt_rank} and d_state {self.d_state}')
                 dt, B, C = torch.split(x_dbl, [self.dt_rank, self.d_state, self.d_state], dim=-1)
-                print(f'the shape of dt is:\n {dt.shape}')
 
-                
-            
                 dt = self.dt_proj.weight @ dt.t()
                 dt = rearrange(dt, "d (b l) -> b d l", l=seqlen)
                 B = rearrange(B, "(b l) dstate -> b dstate l", l=seqlen).contiguous()
@@ -201,7 +202,7 @@ class Mamba(nn.Module):
             else:
                 y = rearrange(y, "b d l -> b l d")
                 out = self.out_proj(y)
-                print(f'the output is:\n {out.shape}')
+                #print(f'the output is:\n {out.shape}')
         return out
 
     def step(self, hidden_states, conv_state, ssm_state):
