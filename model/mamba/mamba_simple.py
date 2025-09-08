@@ -10,7 +10,7 @@ from torch import Tensor
 
 from einops import rearrange, repeat
 model_name='QMLC'
-from model.mamba.selective_scan_interface import selective_scan_fn
+from Qmamba.model.mamba.utils.selective_scan_interface import selective_scan_fn
 if model_name in ['QMLC']:
     from model.Quantum.Q_model import Model
     from model.Quantum.utils.Qops import suggest_qubits
@@ -21,12 +21,12 @@ except ImportError:
     causal_conv1d_fn, causal_conv1d_update = None, None
 
 try:
-    from model.mamba.selective_state_update import selective_state_update
+    from Qmamba.model.mamba.utils.selective_state_update import selective_state_update
 except ImportError:
     selective_state_update = None
 
 try:
-    from model.mamba.layer_norm import RMSNorm, layer_norm_fn, rms_norm_fn
+    from Qmamba.model.mamba.utils.layer_norm import RMSNorm, layer_norm_fn, rms_norm_fn
 except ImportError:
     RMSNorm, layer_norm_fn, rms_norm_fn = None, None, None
     

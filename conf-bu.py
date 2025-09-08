@@ -27,3 +27,8 @@ class Args:
     dtype=None,
     
     Selection_method='HQC'
+    
+    
+    ###################### the modules 
+    
+    sum([p.numel() for p in model.parameters()])

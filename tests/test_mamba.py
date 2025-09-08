@@ -14,6 +14,7 @@ import sys
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
 from model.mamba.mamba_simple import Mamba
+from model.utils.expand import expand_rates
 import torch 
 from dataclasses import dataclass
 from model.Quantum.utils import Qops
@@ -24,6 +25,9 @@ d_model=64
 input = torch.randn(2,3,d_model).to('cuda')
 B,L,D=input.shape
 
+scale_dic=expand_rates(64,100)
+
+
 @dataclass
 class configs:
     model_name='QMLC'
@@ -32,7 +36,7 @@ class configs:
 ############## Mamba ##########
 #_________ H param __________
     d_model=d_model
-    expand=1
+    expand=0.01
     d_inner=d_model*expand
     d_state=8
     bias=False
