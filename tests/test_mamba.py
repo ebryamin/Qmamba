@@ -40,7 +40,7 @@ class configs:
     d_model=d_model
     expand=4
     d_inner=math.ceil(d_model*expand)
-    d_state=8
+    d_state=23
     bias=False
     d_conv=4
     conv_bias=True

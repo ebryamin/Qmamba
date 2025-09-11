@@ -15,7 +15,7 @@ for testing x_proj: (B,D,L)-> (B,D,L) so the input must be (*,d_inner,*)
 for testing dt_proj: (B,D,L)-> (B,D,L) so the input must be (*,dt_rank,*)
 for testing out_proj: (B,D,L)-> (B,L,D) so the input must be (*,d_inner,*)
 '''
-input=torch.randn(64,1024,256)
+input=torch.randn(16,32,784)
 B, L,D  = input.shape
 #total_elements = B * L * D
 #num_qubits = int(torch.ceil(torch.log2(torch.tensor(float(total_elements)))).item())
@@ -26,9 +26,9 @@ class configs:
     Q_num_layers=1
     model_name='QMLC'
     d_model=256
-    d_inner=11
+    d_inner=32
     dt_rank=13
-    d_state=5
+    d_state=23
     input_transform=None
     proj={
         'in_proj': (d_model,2*d_inner),
@@ -40,7 +40,7 @@ class configs:
     kwargs={
         'device':None,
         'dtype':None}
-flag='in_proj'
+flag='x_proj'
     
 model=Model(configs,flag)
 out=model(input)

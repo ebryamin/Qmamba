@@ -154,13 +154,14 @@ class Mamba(nn.Module):
                 x = self.act(self.conv1d(x)[..., :seqlen])
             else:
                 assert self.activation in ["silu", "swish"]
+                '''
                 x = causal_conv1d_fn(
                     x=x,
                     weight=rearrange(self.conv1d.weight, "d 1 w -> d w"),
                     bias=self.conv1d.bias,
                     activation=self.activation,
                 )
-
+                '''
 
             # We're careful here about the layout, to avoid extra transposes.
             # We want dt to have d as the slowest moving dimension
@@ -169,12 +170,14 @@ class Mamba(nn.Module):
             if self.selection_method=='HQC':
                 x_dbl=self.x_proj(x)
                 dt, B, C = torch.split(x_dbl, [self.dt_rank, self.d_state, self.d_state], dim=1)
-                #dt.contiguous()
+                
                 B.contiguous()
                 C.contiguous()
                 #print(f'the x_dbl (x_proj) is \n: {x_dbl.shape} dt befor dt_proj is:\n{dt.shape}\n b is:\n{B.shape}\n and C is:\n {C.shape}')
+                dt=rearrange(dt,"b d l -> (b l) d")
                 dt = self.dt_proj.weight @ dt.t()
                 dt = rearrange(dt, "d (b l) -> b d l", l=seqlen)
+                dt.contiguous()
                 
                 assert self.activation in ["silu", "swish"]
                 y = selective_scan_fn(
