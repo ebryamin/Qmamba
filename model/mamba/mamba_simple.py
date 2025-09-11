@@ -10,7 +10,7 @@ from torch import Tensor
 
 from einops import rearrange, repeat
 model_name='QMLC'
-from Qmamba.model.mamba.utils.selective_scan_interface import selective_scan_fn
+from model.mamba.utils.selective_scan_interface import selective_scan_fn
 if model_name in ['QMLC']:
     from model.Quantum.Q_model import Model
     from model.Quantum.utils.Qops import suggest_qubits
@@ -33,22 +33,23 @@ except ImportError:
 #'''
 #causal_conv1d_fn=None
 class Mamba(nn.Module):
-    def __init__(self,configs):
+    def __init__(self,d_model,configs,layer_idx=None):
         #factory_kwargs = {"device": configs.device, "dtype": configs.dtype}
         super().__init__()
-        self.d_model = configs.d_model
+        self.d_model = d_model
         self.d_state = configs.d_state
         self.d_conv = configs.d_conv
-        self.expand = configs.expand
-        self.d_inner = int(self.expand * self.d_model)
+        self.d_inner = configs.d_inner
         self.dt_rank = configs.dt_conf['dt_rank']
         self.selection_method=configs.selection_method
         self.use_fast_path = None
-        self.layer_idx = configs.layer_idx
+        self.layer_idx = layer_idx
+
         if self.selection_method == 'HQC':
             self.in_proj = Model(configs,'in_proj')
             self.x_proj=Model(configs,flag='x_proj')
-            self.dt_proj=Model(configs,flag='dt_proj')
+            #self.dt_proj=Model(configs,flag='dt_proj')
+            self.dt_proj = nn.Linear(self.dt_rank, self.d_inner, bias=True, **configs.kwargs)
             self.out_proj=Model(configs,flag='out_proj')
             
         else:
@@ -86,6 +87,27 @@ class Mamba(nn.Module):
         # D "skip" parameter
         self.D = nn.Parameter(torch.ones(self.d_inner, device=configs.kwargs['device']))  # Keep in fp32
         self.D._no_weight_decay = True
+
+
+        dt_init_std = configs.dt_conf['dt_rank']**-0.5 * configs.dt_conf['dt_scale']
+        if configs.dt_conf['dt_init']=='constant':
+            nn.init.constant_(self.dt_proj.weight, dt_init_std)
+        elif configs.dt_conf['dt_init']=="random":
+            nn.init.uniform_(self.dt_proj.weight,-dt_init_std,dt_init_std)
+        else:
+            raise NotImplementedError
+        dt = torch.exp(
+            torch.rand(self.d_inner, **configs.kwargs) * (math.log(configs.dt_conf['dt_max']) - math.log(configs.dt_conf['dt_min']))
+            + math.log(configs.dt_conf['dt_min'])
+        ).clamp(min=configs.dt_conf['dt_init_floor'])
+        inv_dt = dt + torch.log(-torch.expm1(-dt))
+        with torch.no_grad():
+            self.dt_proj.bias.copy_(inv_dt)                              
+        self.dt_proj.bias._no_reinit = True
+
+
+
+
 
         
     def forward(self, hidden_states, inference_params=None):
@@ -147,11 +169,12 @@ class Mamba(nn.Module):
             if self.selection_method=='HQC':
                 x_dbl=self.x_proj(x)
                 dt, B, C = torch.split(x_dbl, [self.dt_rank, self.d_state, self.d_state], dim=1)
-                dt.contiguous()
+                #dt.contiguous()
                 B.contiguous()
                 C.contiguous()
                 #print(f'the x_dbl (x_proj) is \n: {x_dbl.shape} dt befor dt_proj is:\n{dt.shape}\n b is:\n{B.shape}\n and C is:\n {C.shape}')
-                dt=self.dt_proj(dt)
+                dt = self.dt_proj.weight @ dt.t()
+                dt = rearrange(dt, "d (b l) -> b d l", l=seqlen)
                 
                 assert self.activation in ["silu", "swish"]
                 y = selective_scan_fn(

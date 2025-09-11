@@ -1,6 +1,6 @@
 import numpy as np
-from mamba_ssm.models.mixer_seq_simple import MambaLMHeadModel
-from mamba_ssm.utils.hf import load_config_hf,load_state_dict_hf
+from model.mamba.mixer_seq_simple import MambaLMHeadModel
+from model.mamba.utils.hf import load_config_hf,load_state_dict_hf
 from collections import namedtuple
 import torch.nn as nn
 import torch

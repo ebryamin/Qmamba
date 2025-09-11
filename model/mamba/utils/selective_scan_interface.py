@@ -13,7 +13,7 @@ except ImportError:
     causal_conv1d_fn = None
     causal_conv1d_cuda = None
 
-from Qmamba.model.mamba.utils.layer_norm import _layer_norm_fwd
+from model.mamba.utils.layer_norm import _layer_norm_fwd
 
 import selective_scan_cuda
 

@@ -9,6 +9,7 @@ from model.Quantum.QMLC import QMLC
 #TODO prijfer
 
 
+
 class Model(nn.Module):
     """
     Just one Linear layer
@@ -21,20 +22,25 @@ class Model(nn.Module):
         self.QML_device = configs.QML_device
         self.num_layers = configs.Q_num_layers
         self.dt_conf=None
+        
         self.flag=flag
+        '''
         if self.flag=='in_proj':
-            self.num_qubits = suggest_qubits((configs.batch_len,configs.proj['in_proj'][0]))
+            self.num_qubits = suggest_qubits(configs.proj['in_proj'][0])
             self.out_Transform=configs.proj['in_proj'][1]
         if self.flag=='x_proj':
-            self.num_qubits = suggest_qubits((configs.batch_len,configs.proj['x_proj'][0]))
+            self.num_qubits = suggest_qubits(configs.proj['x_proj'][0])
             self.out_Transform=configs.proj['x_proj'][1]
         if self.flag =='dt_proj':
-            self.num_qubits = suggest_qubits((configs.batch_len,configs.proj['dt_proj'][0]))
+            self.num_qubits = suggest_qubits(configs.proj['dt_proj'][0])
             self.out_Transform=configs.proj['dt_proj'][1]
             self.dt_conf=configs.dt_conf
         if self.flag == 'out_proj':
-            self.num_qubits = suggest_qubits((configs.batch_len,configs.proj['out_proj'][0]))
+            self.num_qubits = suggest_qubits(configs.proj['out_proj'][0])
             self.out_Transform=configs.proj['out_proj'][1]
+        '''
+        
+        self.num_qubits,self.out_Transform=assign_dim(flag,configs.proj)
             
         print(f'the number of qubit is: {self.num_qubits}')
         self.input_transform=configs.input_transform

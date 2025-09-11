@@ -3,25 +3,27 @@
 import math
 from functools import partial
 import json
-import os
+import sys,os
 import copy
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../..')))
 
 from collections import namedtuple
 
 import torch
 import torch.nn as nn
 ##
-from Qmamba.model.mamba.config_mamba import MambaConfig
-from Qmamba.model.mamba.mamba_simple import Mamba
+from model.mamba.config_mamba import MambaConfig,configs
+from model.mamba.mamba_simple import Mamba
 #from mamba_ssm.modules.mamba2 import Mamba2
 #from mamba_ssm.modules.mha import MHA
-from Qmamba.model.mamba.utils.mlp import GatedMLP
-from Qmamba.model.mamba.utils.block import Block
-from Qmamba.model.mamba.utils.generation import GenerationMixin
-from Qmamba.model.mamba.utils.hf import load_config_hf, load_state_dict_hf
+from model.mamba.utils.mlp import GatedMLP
+from model.mamba.utils.block import Block
+from model.mamba.utils.generation import GenerationMixin
+from model.mamba.utils.hf import load_config_hf, load_state_dict_hf
 
 try:
-    from Qmamba.model.mamba.utils.layer_norm import RMSNorm, layer_norm_fn, rms_norm_fn
+    from model.mamba.utils.layer_norm import RMSNorm, layer_norm_fn, rms_norm_fn
 except ImportError:
     RMSNorm, layer_norm_fn, rms_norm_fn = None, None, None
 
@@ -56,8 +58,8 @@ def create_block(
         mixer_cls = partial(
             Mamba,
             layer_idx=layer_idx,
-            **ssm_cfg,
-            **factory_kwargs
+            configs=ssm_cfg#,
+            #**factory_kwargs
         )
     else:
         pass
@@ -218,6 +220,7 @@ class MambaLMHeadModel(nn.Module, GenerationMixin):
     def __init__(
         self,
         config: MambaConfig,
+        ssm_config: configs,
         initializer_cfg=None,
         device=None,
         dtype=None,
@@ -227,7 +230,7 @@ class MambaLMHeadModel(nn.Module, GenerationMixin):
         n_layer = config.n_layer
         d_intermediate = config.d_intermediate
         vocab_size = config.vocab_size
-        ssm_cfg = config.ssm_cfg
+        ssm_cfg = ssm_config
         attn_layer_idx = config.attn_layer_idx
         attn_cfg = config.attn_cfg
         rms_norm = config.rms_norm

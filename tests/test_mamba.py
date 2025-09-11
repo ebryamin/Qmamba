@@ -1,12 +1,13 @@
 import os
 import sys
-'''
+import math
+
 #Add your custom python_lib
-sys.path.append("/content/drive/MyDrive/shared/python_libs")
+sys.path.append("/content/drive/MyDrive/python_libs")
 
 # Point to Colab's CUDA libs
 os.environ["LD_LIBRARY_PATH"] = "/usr/local/cuda/lib64:" + os.environ.get("LD_LIBRARY_PATH", "")
-'''
+
 
 import os
 import sys
@@ -17,12 +18,13 @@ from model.mamba.mamba_simple import Mamba
 from model.utils.expand import expand_rates
 import torch 
 from dataclasses import dataclass
+
 from model.Quantum.utils import Qops
 
 
 
-d_model=64
-input = torch.randn(2,3,d_model).to('cuda')
+d_model=256
+input = torch.randn(32,784,d_model).to('cuda')
 B,L,D=input.shape
 
 scale_dic=expand_rates(64,100)
@@ -36,8 +38,8 @@ class configs:
 ############## Mamba ##########
 #_________ H param __________
     d_model=d_model
-    expand=0.01
-    d_inner=d_model*expand
+    expand=4
+    d_inner=math.ceil(d_model*expand)
     d_state=8
     bias=False
     d_conv=4
@@ -63,15 +65,14 @@ class configs:
 
 #_________ Quantum configs __________
     QML_device='default.qubit'
-    Q_num_layers=2
-    batch_len=B*L
+    Q_num_layers=1
     input_transform=None
     proj={
-        'in_proj': [d_model,2*d_inner],
-        'x_proj': [d_inner,dt_rank + d_state*2],
-        'dt_proj': [dt_rank,d_inner],
-        'out_proj':[d_inner,d_model]   
+        'in_proj': (d_model,2*d_inner),
+        'x_proj': (d_inner,dt_rank + d_state*2),
+        'dt_proj': (dt_rank,d_inner),
+        'out_proj':(d_inner,d_model)   
     }
 
-model=Mamba(configs).to('cuda')
+model=Mamba(d_model,configs,layer_idx=None).to('cuda')
 out=model(input)

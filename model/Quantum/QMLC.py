@@ -22,26 +22,13 @@ class QMLC(nn.Module):
 
         q_weights_shape = {'weights':(num_layers, num_qubits, 3)}
         if self.input_transform is not None:
-            self.input_map = torch.nn.Linear(self.input_transform,num_qubits,device=kwargs['device'],dtype=kwargs['dtype']) 
+            self.input_map = torch.nn.Linear(self.input_transform,num_qubits,**kwargs) 
             
         self.quantum_layer = qml.qnn.TorchLayer(self._quantum_circuit, q_weights_shape) 
         
         if self.out_transform is not None:
-            self.out_map = torch.nn.Linear(num_qubits, self.out_transform,device=kwargs['device'],dtype=kwargs['dtype'])
-            
-            if dt_conf is not None:
-                dt_init_std = dt_conf['dt_rank']**-0.5 * dt_conf['dt_scale']
-                if dt_conf['dt_init']=='constant':
-                    nn.init.constant_(self.out_map.weight, dt_init_std)
-                elif dt_conf['dt_init']=="random":
-                    nn.init.uniform_(self.out_map.weight,-dt_init_std,dt_init_std)
-                else:
-                    raise NotImplementedError
-                dt = torch.exp(torch.rand(self.out_transform,device=kwargs['device']) * (math.log(dt_conf['dt_max']) - math.log(dt_conf['dt_min'])) + math.log(dt_conf['dt_min'])).clamp(min=dt_conf['dt_init_floor'])
-                inv_dt = dt + torch.log(-torch.expm1(-dt))
-                with torch.no_grad():
-                    self.out_map.bias.copy_(inv_dt)                                
-                self.out_map.bias._no_reinit = True
+            self.out_map = torch.nn.Linear(num_qubits, self.out_transform,**kwargs)
+
             
 
         
