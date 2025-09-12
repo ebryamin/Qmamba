@@ -15,7 +15,7 @@ for testing x_proj: (B,D,L)-> (B,D,L) so the input must be (*,d_inner,*)
 for testing dt_proj: (B,D,L)-> (B,D,L) so the input must be (*,dt_rank,*)
 for testing out_proj: (B,D,L)-> (B,L,D) so the input must be (*,d_inner,*)
 '''
-input=torch.randn(16,32,784)
+input=torch.randn(16,784,64)
 B, L,D  = input.shape
 #total_elements = B * L * D
 #num_qubits = int(torch.ceil(torch.log2(torch.tensor(float(total_elements)))).item())
@@ -25,8 +25,8 @@ class configs:
     QML_device='default.qubit'
     Q_num_layers=1
     model_name='QMLC'
-    d_model=256
-    d_inner=32
+    d_model=64
+    d_inner=128
     dt_rank=13
     d_state=23
     input_transform=None
@@ -40,14 +40,14 @@ class configs:
     kwargs={
         'device':None,
         'dtype':None}
-flag='x_proj'
+flag='in_proj'
     
 model=Model(configs,flag)
 out=model(input)
 #print(f'the number of Qubits is {num_qubits}')
 print(f'input with shape:\n{input.shape}')
 print(f'output: with shape\n {out.shape}')
-
+print(f'the number of params: {sum([p.numel() for p in model.parameters()])}')
 #for name, param in model.named_parameters():
 #    print(name, param.shape)
 #print(model.model.out_map.weight)

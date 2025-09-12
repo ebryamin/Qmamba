@@ -24,21 +24,6 @@ class Model(nn.Module):
         self.dt_conf=None
         
         self.flag=flag
-        '''
-        if self.flag=='in_proj':
-            self.num_qubits = suggest_qubits(configs.proj['in_proj'][0])
-            self.out_Transform=configs.proj['in_proj'][1]
-        if self.flag=='x_proj':
-            self.num_qubits = suggest_qubits(configs.proj['x_proj'][0])
-            self.out_Transform=configs.proj['x_proj'][1]
-        if self.flag =='dt_proj':
-            self.num_qubits = suggest_qubits(configs.proj['dt_proj'][0])
-            self.out_Transform=configs.proj['dt_proj'][1]
-            self.dt_conf=configs.dt_conf
-        if self.flag == 'out_proj':
-            self.num_qubits = suggest_qubits(configs.proj['out_proj'][0])
-            self.out_Transform=configs.proj['out_proj'][1]
-        '''
         
         self.num_qubits,self.out_Transform=assign_dim(flag,configs.proj)
             
