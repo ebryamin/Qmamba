@@ -25,10 +25,8 @@ try:
 except ImportError:
     selective_state_update = None
 
-try:
-    from Qmamba.model.mamba.utils.layer_norm import RMSNorm, layer_norm_fn, rms_norm_fn
-except ImportError:
-    RMSNorm, layer_norm_fn, rms_norm_fn = None, None, None
+
+RMSNorm, layer_norm_fn, rms_norm_fn = None, None, None
     
 #'''
 #causal_conv1d_fn=None
@@ -141,7 +139,7 @@ class Mamba(nn.Module):
         # In the backward pass we write dx and dz next to each other to avoid torch.cat
         #print(f'inference param is:\n {inference_params}\n causal conv 1d is:\n {causal_conv1d_fn}\n and self.use fast path is:\n{self.use_fast_path} ')
         if self.use_fast_path  is not None and inference_params is None:  # Doesn't support outputting the states
-            print('this is error!!!')
+            raise 'for now we dont use fast path'
         else:
             x, z = xz.chunk(2, dim=1)
             #print(f'the x anself.dt_proj = nn.Linear(self.dt_rank, self.d_inner, bias=True, **configs.kwargs)d z shape is \n{x.shape}\n {z.shape},')
@@ -154,14 +152,14 @@ class Mamba(nn.Module):
                 x = self.act(self.conv1d(x)[..., :seqlen])
             else:
                 assert self.activation in ["silu", "swish"]
-                '''
+                
                 x = causal_conv1d_fn(
                     x=x,
                     weight=rearrange(self.conv1d.weight, "d 1 w -> d w"),
                     bias=self.conv1d.bias,
                     activation=self.activation,
                 )
-                '''
+                
 
             # We're careful here about the layout, to avoid extra transposes.
             # We want dt to have d as the slowest moving dimension
@@ -178,6 +176,9 @@ class Mamba(nn.Module):
                 dt = self.dt_proj.weight @ dt.t()
                 dt = rearrange(dt, "d (b l) -> b d l", l=seqlen)
                 dt.contiguous()
+                
+                
+                #y=x
                 
                 assert self.activation in ["silu", "swish"]
                 y = selective_scan_fn(
@@ -205,7 +206,7 @@ class Mamba(nn.Module):
                 B = rearrange(B, "(b l) dstate -> b dstate l", l=seqlen).contiguous()
                 C = rearrange(C, "(b l) dstate -> b dstate l", l=seqlen).contiguous()
                 assert self.activation in ["silu", "swish"]
-            #'''
+            
                 y = selective_scan_fn(
                     x,
                     dt,
@@ -218,7 +219,8 @@ class Mamba(nn.Module):
                     delta_softplus=True,
                     return_last_state=ssm_state is not None,
                 )
-            #'''
+            
+            #y=x
             if ssm_state is not None:
                 y, last_state = y
                 ssm_state.copy_(last_state)
@@ -230,78 +232,3 @@ class Mamba(nn.Module):
                 out = self.out_proj(y)
                 #print(f'the output is:\n {out.shape}')
         return out
-
-    def step(self, hidden_states, conv_state, ssm_state):
-        dtype = hidden_states.dtype
-        assert hidden_states.shape[1] == 1, "Only support decoding with 1 token at a time for now"
-        xz = self.in_proj(hidden_states.squeeze(1))  # (B 2D)
-        x, z = xz.chunk(2, dim=-1)  # (B D)
-
-        # Conv step
-        if causal_conv1d_update is None:
-            conv_state.copy_(torch.roll(conv_state, shifts=-1, dims=-1))  # Update state (B D W)
-            conv_state[:, :, -1] = x
-            x = torch.sum(conv_state * rearrange(self.conv1d.weight, "d 1 w -> d w"), dim=-1)  # (B D)
-            if self.conv1d.bias is not None:
-                x = x + self.conv1d.bias
-            x = self.act(x).to(dtype=dtype)
-        else:
-            x = causal_conv1d_update(
-                x,
-                conv_state,
-                rearrange(self.conv1d.weight, "d 1 w -> d w"),
-                self.conv1d.bias,
-                self.activation,
-            )
-
-        x_db = self.x_proj(x)  # (B dt_rank+2*d_state)
-        dt, B, C = torch.split(x_db, [self.dt_rank, self.d_state, self.d_state], dim=-1)
-        # Don't add dt_bias here
-        dt = F.linear(dt, self.dt_proj.weight)  # (B d_inner)
-        A = -torch.exp(self.A_log.float())  # (d_inner, d_state)
-
-        # SSM step
-        if selective_state_update is None:
-            # Discretize A and B
-            dt = F.softplus(dt + self.dt_proj.bias.to(dtype=dt.dtype))
-            dA = torch.exp(torch.einsum("bd,dn->bdn", dt, A))
-            dB = torch.einsum("bd,bn->bdn", dt, B)
-            ssm_state.copy_(ssm_state * dA + rearrange(x, "b d -> b d 1") * dB)
-            y = torch.einsum("bdn,bn->bd", ssm_state.to(dtype), C)
-            y = y + self.D.to(dtype) * x
-            y = y * self.act(z)  # (B D)
-        else:
-            y = selective_state_update(
-                ssm_state, x, dt, A, B, C, self.D, z=z, dt_bias=self.dt_proj.bias, dt_softplus=True
-            )
-
-        out = self.out_proj(y)
-        return out.unsqueeze(1), conv_state, ssm_state
-
-    def _get_states_from_cache(self, inference_params, batch_size, initialize_states=False):
-        assert self.layer_idx is not None
-        if self.layer_idx not in inference_params.key_value_memory_dict:
-            batch_shape = (batch_size,)
-            conv_state = torch.zeros(
-                batch_size,
-                self.d_model * self.expand,
-                self.d_conv,
-                device=self.conv1d.weight.device,
-                dtype=self.conv1d.weight.dtype,
-            )
-            ssm_state = torch.zeros(
-                batch_size,
-                self.d_model * self.expand,
-                self.d_state,
-                device=self.dt_proj.weight.device,
-                dtype=self.dt_proj.weight.dtype,
-                # dtype=torch.float32,
-            )
-            inference_params.key_value_memory_dict[self.layer_idx] = (conv_state, ssm_state)
-        else:
-            conv_state, ssm_state = inference_params.key_value_memory_dict[self.layer_idx]
-            # TODO: What if batch size changes between generation, and we reuse the same states?
-            if initialize_states:
-                conv_state.zero_()
-                ssm_state.zero_()
-        return conv_state, ssm_state
