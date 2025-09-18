@@ -13,7 +13,7 @@ except ImportError:
     causal_conv1d_fn = None
     causal_conv1d_cuda = None
 
-from model.mamba.utils.layer_norm import _layer_norm_fwd
+#from model.mamba.utils.layer_norm import _layer_norm_fwd
 
 import selective_scan_cuda
 
@@ -42,14 +42,14 @@ class SelectiveScanFn(torch.autograd.Function):
         if C.dim() == 3:
             C = rearrange(C, "b dstate l -> b 1 dstate l")
             ctx.squeeze_C = True
-        print(f'delta shpe is: \n {delta.shape}')
-        print("u shape:", u.shape)
-        print("delta shape:", delta.shape)
-        print("A shape:", A.shape)
-        print("B shape:", B.shape)
-        print("C shape:", C.shape)
-        print("D shape:", D.shape)
-        print("z shape:", z.shape)
+        #print(f'delta shpe is: \n {delta.shape}')
+        #print("u shape:", u.shape)
+        #print("delta shape:", delta.shape)
+        #print("A shape:", A.shape)
+        #print("B shape:", B.shape)
+        #print("C shape:", C.shape)
+        #print("D shape:", D.shape)
+        #print("z shape:", z.shape)
 
         out, x, *rest = selective_scan_cuda.fwd(u, delta, A, B, C, D, z, delta_bias, delta_softplus)
         ctx.delta_softplus = delta_softplus

@@ -193,7 +193,7 @@ class Mamba(nn.Module):
                     delta_softplus=True,
                     return_last_state=ssm_state is not None,
                 )
-                print('passed trough selective scan')
+                #print('passed trough selective scan')
                 
             else:
                 x_dbl = self.x_proj(rearrange(x, "b d l -> (b l) d"))  # (bl d)

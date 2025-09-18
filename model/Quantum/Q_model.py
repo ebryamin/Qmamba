@@ -27,7 +27,7 @@ class Model(nn.Module):
         
         self.num_qubits,self.out_Transform=assign_dim(flag,configs.proj)
             
-        print(f'the number of qubit is: {self.num_qubits}')
+        #print(f'the number of qubit is: {self.num_qubits}')
         self.input_transform=configs.input_transform
         self.model_name=configs.model_name
         self.kwargs=configs.kwargs
@@ -37,13 +37,13 @@ class Model(nn.Module):
     def forward(self, x):
         if self.flag in ['x_proj','dt_proj']:
             x = self.model(x.permute(0,2,1)).permute(0,2,1) #BDL -> BDL
-            print(f'Tensor shape is: \n {x.shape}')
+            #print(f'Tensor shape is: \n {x.shape}')
         elif self.flag == 'in_proj':
             x = self.model(x).permute(0,2,1) #BLD -> BDL
-            print(f'Tensor shape is: \n {x.shape}')
+            #print(f'Tensor shape is: \n {x.shape}')
         elif self.flag=='out_proj':
             x = self.model(x.permute(0,2,1)).permute(0,1,2)#BDL -> BLD
-            print(f'Tensor shape is: \n {x.shape}')
+            #print(f'Tensor shape is: \n {x.shape}')
         return x
     
 
