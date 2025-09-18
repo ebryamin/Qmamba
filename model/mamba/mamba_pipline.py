@@ -42,7 +42,7 @@ class ResidualBlock(nn.Module):
 
         # output : (B, L, D)
 
-        output = self.mixer(self.norm(x)) + x
+        output = self.norm(self.mixer(self.norm(x)) + x)
         return output
 
 
