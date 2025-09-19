@@ -18,7 +18,7 @@ class Model(nn.Module):
         super(Model, self).__init__()
         
         
-    
+        self.eps=configs.init_quantum_interval
         self.QML_device = configs.QML_device
         self.num_layers = configs.Q_num_layers
         self.dt_conf=None
@@ -26,13 +26,13 @@ class Model(nn.Module):
         self.flag=flag
         
         self.num_qubits,self.out_Transform=assign_dim(flag,configs.proj)
-            
+        
         #print(f'the number of qubit is: {self.num_qubits}')
         self.input_transform=configs.input_transform
         self.model_name=configs.model_name
         self.kwargs=configs.kwargs
         if self.model_name=='QMLC':
-            self.model = QMLC(self.input_transform,self.out_Transform,self.num_qubits,self.QML_device, self.num_layers,self.dt_conf,self.kwargs)
+            self.model = QMLC(self.input_transform,self.out_Transform,self.num_qubits,self.QML_device, self.num_layers,self.eps,self.kwargs)
         
     def forward(self, x):
         if self.flag in ['x_proj','dt_proj']:
