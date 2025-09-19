@@ -26,7 +26,7 @@ class Model(nn.Module):
         self.flag=flag
         
         self.num_qubits,self.out_Transform=assign_dim(flag,configs.proj)
-            
+        
         #print(f'the number of qubit is: {self.num_qubits}')
         self.input_transform=configs.input_transform
         self.model_name=configs.model_name

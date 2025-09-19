@@ -6,11 +6,11 @@ import math
 class QMLC(nn.Module):
     def __init__(self, input_Transform,out_transform,num_qubits, QML_device, num_layers,dt_conf,kwargs): 
         super(QMLC, self).__init__() 
-        self.dev = qml.device(QML_device, wires = num_qubits)
+        self.dev = qml.device(QML_device, wires = num_qubits,shots=None)
         self.num_qubits=num_qubits
-        @qml.qnode(self.dev, interface = 'torch' , diff_method="best")
+        @qml.qnode(self.dev, interface = 'torch' , diff_method='backprop')
         def quantum_function(inputs, weights):
-            qml.AmplitudeEmbedding(features=inputs, wires=range(num_qubits), normalize=True,pad_with=True)
+            qml.AmplitudeEmbedding(features=inputs, wires=range(num_qubits), normalize=True,pad_with=None)
             qml.StronglyEntanglingLayers(weights=weights, wires=range(num_qubits))
 
             return [qml.expval(qml.PauliZ(i)) for i in range(num_qubits)]
