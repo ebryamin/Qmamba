@@ -50,11 +50,12 @@ class Mamba(nn.Module):
             self.dt_proj = nn.Linear(self.dt_rank, self.d_inner, bias=True, **configs.kwargs)
             self.out_proj=Model(configs,flag='out_proj')
             
-        else:
+        else:  
             self.x_proj = nn.Linear(
             self.d_inner, self.dt_rank + self.d_state * 2, bias=False,**configs.kwargs )
             self.dt_proj = nn.Linear(self.dt_rank, self.d_inner, bias=True, **configs.kwargs)
-            self.in_proj = nn.Linear(self.d_model, self.d_inner * 2, bias=configs.bias, **configs.kwargs)
+            #self.in_proj = nn.Linear(self.d_model, self.d_inner * 2, bias=configs.bias, **configs.kwargs)
+            self.in_proj = Model(configs,'in_proj')
             self.out_proj = nn.Linear(self.d_inner, self.d_model, bias=configs.bias, **configs.kwargs)
 
 
@@ -128,12 +129,16 @@ class Mamba(nn.Module):
             xz=self.in_proj(hidden_states)
             #print(f'xz (projected hidden state: in_proj) shape is: \n {xz.shape}')
         else:
+            xz=self.in_proj(hidden_states)
+
+            '''
             xz = rearrange(
             self.in_proj.weight @ rearrange(hidden_states, "b l d -> d (b l)"),
             "d (b l) -> b d l",
             l=seqlen)
             if self.in_proj.bias is not None:
                 xz = xz + rearrange(self.in_proj.bias.to(dtype=xz.dtype), "d -> d 1")
+            '''
 
         A = -torch.exp(self.A_log.float())  # (d_inner, d_state)
         # In the backward pass we write dx and dz next to each other to avoid torch.cat
