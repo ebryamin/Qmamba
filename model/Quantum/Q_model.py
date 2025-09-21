@@ -6,6 +6,7 @@ from model.Quantum.utils.Qops import *
 import pennylane as qml
 from pennylane import numpy as np
 from model.Quantum.QMLC import QMLC
+from model.Quantum.QMLC_RZY import QMLC as RXY
 #TODO prijfer
 
 
@@ -33,6 +34,8 @@ class Model(nn.Module):
         self.kwargs=configs.kwargs
         if self.model_name=='QMLC':
             self.model = QMLC(self.input_transform,self.out_Transform,self.num_qubits,self.QML_device, self.num_layers,self.eps,self.kwargs)
+        if self.model_name=='RXY':
+            self.model = RXY(self.input_transform,self.out_Transform,self.num_qubits,self.QML_device, self.num_layers,self.eps,self.kwargs)
         
     def forward(self, x):
         if self.flag in ['x_proj','dt_proj']:

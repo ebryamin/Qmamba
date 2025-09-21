@@ -8,6 +8,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')
 from model.Quantum.utils.Qops import suggest_qubits
 from model.Quantum.Q_model import Model
 import math
+import numpy as np
 
 '''
 for testing in_proj: (B,L,D)->(B,D,L) so  the input must be (*,*,d_model)
@@ -23,6 +24,7 @@ num_qubits=suggest_qubits(input)
 @dataclass
 class configs:
     QML_device='default.qubit'
+    init_quantum_interval=np.pi/8
     Q_num_layers=1
     model_name='QMLC'
     d_model=64
