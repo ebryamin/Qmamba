@@ -26,7 +26,7 @@ class configs:
     QML_device='default.qubit'
     init_quantum_interval=np.pi/8
     Q_num_layers=1
-    model_name='QMLC'
+    model_name='RYRA'
     d_model=64
     d_inner=128
     dt_rank=13

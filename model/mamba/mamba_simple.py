@@ -47,6 +47,7 @@ class Mamba(nn.Module):
             self.x_proj = nn.Linear(
             self.d_inner, self.dt_rank + self.d_state * 2, bias=False,**configs.kwargs )
             self.dt_proj = nn.Linear(self.dt_rank, self.d_inner, bias=True, **configs.kwargs)
+            #self.in_proj = nn.Linear(self.d_model, self.d_inner * 2, bias=configs.bias, **configs.kwargs)
             self.in_proj = Model(configs,'in_proj')
             self.out_proj = nn.Linear(self.d_inner, self.d_model, bias=configs.bias, **configs.kwargs)
             
