@@ -44,19 +44,19 @@ class Mamba(nn.Module):
         self.layer_idx = layer_idx
 
         if self.selection_method == 'HQC':
-            self.in_proj = Model(configs,'in_proj')
-            self.x_proj=Model(configs,flag='x_proj')
-            #self.dt_proj=Model(configs,flag='dt_proj')
+            self.x_proj = nn.Linear(
+            self.d_inner, self.dt_rank + self.d_state * 2, bias=False,**configs.kwargs )
             self.dt_proj = nn.Linear(self.dt_rank, self.d_inner, bias=True, **configs.kwargs)
-            self.out_proj=Model(configs,flag='out_proj')
+            self.in_proj = Model(configs,'in_proj')
+            self.out_proj = nn.Linear(self.d_inner, self.d_model, bias=configs.bias, **configs.kwargs)
             
         else:  
             self.x_proj = nn.Linear(
             self.d_inner, self.dt_rank + self.d_state * 2, bias=False,**configs.kwargs )
             self.dt_proj = nn.Linear(self.dt_rank, self.d_inner, bias=True, **configs.kwargs)
-            #self.in_proj = nn.Linear(self.d_model, self.d_inner * 2, bias=configs.bias, **configs.kwargs)
-            self.in_proj = Model(configs,'in_proj')
+            self.in_proj = nn.Linear(self.d_model, self.d_inner * 2, bias=configs.bias, **configs.kwargs)
             self.out_proj = nn.Linear(self.d_inner, self.d_model, bias=configs.bias, **configs.kwargs)
+            
 
 
         self.conv1d = nn.Conv1d(
@@ -129,16 +129,16 @@ class Mamba(nn.Module):
             xz=self.in_proj(hidden_states)
             #print(f'xz (projected hidden state: in_proj) shape is: \n {xz.shape}')
         else:
-            xz=self.in_proj(hidden_states)
+            batch, seqlen, dim = hidden_states.shape
 
-            '''
+            
             xz = rearrange(
             self.in_proj.weight @ rearrange(hidden_states, "b l d -> d (b l)"),
             "d (b l) -> b d l",
             l=seqlen)
             if self.in_proj.bias is not None:
                 xz = xz + rearrange(self.in_proj.bias.to(dtype=xz.dtype), "d -> d 1")
-            '''
+            
 
         A = -torch.exp(self.A_log.float())  # (d_inner, d_state)
         # In the backward pass we write dx and dz next to each other to avoid torch.cat
@@ -171,16 +171,15 @@ class Mamba(nn.Module):
             # and L as the fastest moving dimension, since those are what the ssm_scan kernel expects.
             #print(f'X before x_dbl sahpe is: {x.shape}')
             if self.selection_method=='HQC':
-                x_dbl=self.x_proj(x)
-                dt, B, C = torch.split(x_dbl, [self.dt_rank, self.d_state, self.d_state], dim=1)
+                x_dbl = self.x_proj(rearrange(x, "b d l -> (b l) d"))
+                dt, B, C = torch.split(x_dbl, [self.dt_rank, self.d_state, self.d_state], dim=-1)
                 
-                B.contiguous()
-                C.contiguous()
+
                 #print(f'the x_dbl (x_proj) is \n: {x_dbl.shape} dt befor dt_proj is:\n{dt.shape}\n b is:\n{B.shape}\n and C is:\n {C.shape}')
-                dt=rearrange(dt,"b d l -> (b l) d")
                 dt = self.dt_proj.weight @ dt.t()
                 dt = rearrange(dt, "d (b l) -> b d l", l=seqlen)
-                dt.contiguous()
+                B = rearrange(B, "(b l) dstate -> b dstate l", l=seqlen).contiguous()
+                C = rearrange(C, "(b l) dstate -> b dstate l", l=seqlen).contiguous()
                 
                 
                 #y=x
@@ -230,10 +229,8 @@ class Mamba(nn.Module):
                 y, last_state = y
                 ssm_state.copy_(last_state)
             
-            if self.selection_method =='HQC':
-                out=self.out_proj(y)
-            else:
-                y = rearrange(y, "b d l -> b l d")
-                out = self.out_proj(y)
-                #print(f'the output is:\n {out.shape}')
+
+            y = rearrange(y, "b d l -> b l d")
+            out = self.out_proj(y)
+            #print(f'the output is:\n {out.shape}')
         return out
